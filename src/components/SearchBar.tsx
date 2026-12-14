@@ -50,6 +50,8 @@ export default function SearchBar({ value, onChange, onSubmit, compact = false, 
           }
         }}
         clearLabel="清空搜索"
+        // 压低落地阴影：画布会外扩约 16px，默认阴影会盖到下方筛选行上
+        optics={{ shadow: 0.45, shadowSoftness: 0.7, shadowOffset: 0.55 }}
         className="min-w-0 flex-1"
       />
       <GlassButton

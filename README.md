@@ -2,7 +2,7 @@
 
 > 元宝搜索 · 自用 —— 基于腾讯云元宝搜索（WSA `SearchPro`）API 的私有网页搜索站。
 
-Vue 3 + Vite 前端，Fastify 同仓代理。密钥只存在服务端，前端只访问 `/api/*`。项目按旗舰版能力设计，并按接口返回的 `Version` 自动降级。
+React 19 + Vite + Tailwind CSS v4 前端，玻璃拟态控件来自 [Liquid Glass UI](https://liquidglass.onemorethink.dev/)（WebGL2 折射引擎，源码子集原样拷入 `src/components/liquid-glass/`），Fastify 同仓代理。密钥只存在服务端，前端只访问 `/api/*`。项目按旗舰版能力设计，并按接口返回的 `Version` 自动降级。
 
 ![搜索结果](docs/screenshots/results-desktop.png)
 
@@ -36,7 +36,7 @@ Vue 3 + Vite 前端，Fastify 同仓代理。密钥只存在服务端，前端�
 
 ![登录](docs/screenshots/login-desktop.png)
 
-> 截图于 2026-10-26 实拍。当前账号为标准版，因此不显示权威徽标与子链开关。
+> 截图于 2026-12-14 实拍（Liquid Glass 界面）。当前账号为标准版，因此不显示权威徽标与子链开关。
 
 ## 快速开始
 
@@ -137,12 +137,16 @@ npm start
 
 ```
 server/     Fastify：鉴权、参数校验、WSA 客户端与响应解析
-src/        Vue 3 前端：组件、composables、样式
+src/        React 前端：组件、hooks、Tailwind 样式；components/liquid-glass/ 为 Liquid Glass 子集（勿改引擎）
 shared/     前后端共享类型与参数规则
 tests/      Vitest 纯函数单测
 scripts/    Playwright 验收脚本
 docs/       README 截图
 ```
+
+## 界面与组件来源
+
+玻璃控件（Button/Tabs/Input/Select/Dialog/Badge 等）与 WebGL2 折射引擎来自开源项目 [Liquid Glass UI](https://github.com/bilalgursen/liquid-glass)（MIT，v3.4 Beta），必需子集原样存放在 `src/components/liquid-glass/`，请勿直接修改引擎源码；行为层依赖 `@ui-sdk/core` 与 `@ui-sdk/react`（0.1.0-beta.13 精确锁定）。结果卡片等长文本区域保持纯色面板（玻璃只用于控件），无 WebGL2 时组件自动回退为 CSS 霜面。
 
 ## 说明与限制
 

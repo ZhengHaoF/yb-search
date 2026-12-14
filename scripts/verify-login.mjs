@@ -27,21 +27,21 @@ try {
   const page = await context.newPage();
 
   await page.goto(`${BASE}/?q=腾讯云`, { waitUntil: 'networkidle' });
-  await page.locator('.login-card').waitFor();
+  await page.locator('[data-testid="login-gate"]').waitFor();
   check(true, '启用口令后展示登录页');
   await page.screenshot({ path: join(OUT, '10-login.png') });
 
-  await page.locator('#site-password').fill('wrong-password');
-  await page.locator('.login-card button[type="submit"]').click();
-  await page.locator('.login-card .error').waitFor();
+  await page.locator('input[type="password"]').fill('wrong-password');
+  await page.getByRole('button', { name: '进入' }).click();
+  await page.getByRole('alert').waitFor();
   check(
-    (await page.locator('.login-card .error').innerText()).includes('口令不正确'),
+    (await page.getByRole('alert').innerText()).includes('口令不正确'),
     '错误口令给出提示',
   );
 
-  await page.locator('#site-password').fill(PASSWORD);
-  await page.locator('.login-card button[type="submit"]').click();
-  await page.waitForSelector('.search-summary', { timeout: 30000 });
+  await page.locator('input[type="password"]').fill(PASSWORD);
+  await page.getByRole('button', { name: '进入' }).click();
+  await page.waitForSelector('[data-testid="search-summary"]', { timeout: 30000 });
   check(new URL(page.url()).searchParams.get('q') === '腾讯云', '登录后恢复原查询');
 
   const cookies = await context.cookies(BASE);
@@ -53,7 +53,7 @@ try {
   await page.screenshot({ path: join(OUT, '11-results-authed.png'), fullPage: false });
 
   await page.getByRole('button', { name: '退出登录' }).click();
-  await page.locator('.login-card').waitFor();
+  await page.locator('[data-testid="login-gate"]').waitFor();
   const afterLogout = await context.cookies(BASE);
   check(!afterLogout.some((cookie) => cookie.name === 'yb_session'), '退出后清除会话 cookie');
 

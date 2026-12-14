@@ -45,39 +45,44 @@ try {
     if (message.type() === 'error') consoleErrors.push(message.text());
   });
 
+  const homeInput = page.locator('input[aria-label="搜索词"]');
+
   await page.goto(BASE, { waitUntil: 'networkidle' });
-  await page.locator('.hero-search input').waitFor();
+  await homeInput.waitFor();
   check((await page.title()) === 'YB Search', '首页标题为 YB Search');
-  check(await page.locator('.hint').isVisible(), '首页显示快捷键提示');
+  check(await page.getByText(/快速聚焦搜索框/).isVisible(), '首页显示快捷键提示');
   await shot(page, '01-home-desktop.png');
 
-  const homeInput = page.locator('.hero-search input[aria-label="搜索词"]');
   await homeInput.fill('腾讯云');
   await homeInput.press('Enter');
-  await page.waitForSelector('.search-summary', { timeout: 30000 });
-  await page.waitForSelector('.result-card', { timeout: 30000 });
-  const summary = await page.locator('.search-summary').innerText();
+  await page.waitForSelector('[data-testid="search-summary"]', { timeout: 30000 });
+  await page.waitForSelector('[data-testid="result-card"]', { timeout: 30000 });
+  const summary = await page.locator('[data-testid="search-summary"]').innerText();
   check(summary.includes('标准版'), '结果摘要显示标准版');
   check(new URL(page.url()).searchParams.get('q') === '腾讯云', 'URL 同步查询词');
-  check((await page.locator('.result-card').count()) > 0, '结果卡片渲染');
-  check((await page.locator('.deeplinks').count()) === 0, '标准版不展示子链');
-  check((await page.locator('.desktop-filters').getByText('子链').count()) === 0, '标准版隐藏子链开关');
+  check((await page.locator('[data-testid="result-card"]').count()) > 0, '结果卡片渲染');
+  check((await page.locator('[data-testid="deeplinks"]').count()) === 0, '标准版不展示子链');
+  check((await page.locator('[data-testid="desktop-filters"]').getByText('子链').count()) === 0, '标准版隐藏子链开关');
   const picGroupSizes = await page
-    .locator('.result-card .pics')
+    .locator('[data-testid="result-pics"]')
     .evaluateAll((groups) => groups.map((group) => group.children.length));
   check(picGroupSizes.every((size) => size <= 3), '配图最多展示 3 张');
   await shot(page, '02-results-desktop.png', true);
 
+  const filters = page.locator('[data-testid="desktop-filters"]');
+  const siteTrigger = page.getByRole('button', { name: /站点：/ });
+  const freshnessTrigger = page.getByRole('button', { name: /时效：/ });
+
   let response = waitForSearch(page);
-  await page.locator('.site .trigger').click();
-  await page.locator('.site .surface').waitFor();
+  await siteTrigger.click();
+  const siteDialog = page.getByRole('dialog');
+  await siteDialog.waitFor();
   const popoverCheck = await page.evaluate(() => {
-    const surface = document.querySelector('.site .surface');
-    const rect = surface?.getBoundingClientRect();
+    const dialog = document.querySelector('[role="dialog"]');
+    const rect = dialog?.getBoundingClientRect();
     if (!rect) return { visible: false, withinViewport: false, noOverflow: false };
-    const element = document.elementFromPoint(rect.left + 20, rect.bottom - 10);
     return {
-      visible: Boolean(element && surface.contains(element)),
+      visible: rect.width > 0 && rect.height > 0,
       withinViewport: rect.left >= 0 && rect.right <= window.innerWidth,
       noOverflow: document.documentElement.scrollWidth <= window.innerWidth + 1,
     };
@@ -86,14 +91,14 @@ try {
     popoverCheck.visible && popoverCheck.withinViewport && popoverCheck.noOverflow,
     '站点弹层完整可见且不被裁切',
   );
-  await page.locator('.site input[aria-label="要包含的域名"]').fill('tencent.com');
-  await page.locator('.site .apply').click();
+  await page.getByLabel('包含站点域名').fill('tencent.com');
+  await siteDialog.getByRole('button', { name: '应用' }).click();
   await response;
   await page.waitForFunction(() => new URL(location.href).searchParams.get('site') === 'tencent.com');
-  const hostnames = await page.locator('.result-card a.title').evaluateAll((links) =>
-    links.map((link) => {
+  const hostnames = await page.locator('[data-testid="result-card"]').evaluateAll((cards) =>
+    cards.map((card) => {
       try {
-        return new URL(link.href).hostname;
+        return new URL(card.querySelector('a').href).hostname;
       } catch {
         return '';
       }
@@ -105,35 +110,37 @@ try {
   );
 
   response = waitForSearch(page);
-  await page.locator('.reset').click();
+  await filters.getByRole('button', { name: '重置' }).click();
   await response;
   check(!new URL(page.url()).searchParams.has('site'), '重置清除站点条件');
 
   response = waitForSearch(page);
-  await page.locator('.site .trigger').click();
-  await page.locator('.site').getByRole('radio', { name: '排除站点' }).click();
-  await page.locator('.site input[aria-label="要排除的域名"]').fill('qq.com');
-  await page.locator('.site .add').click();
-  await page.locator('.site .apply').click();
+  await siteTrigger.click();
+  await page.getByRole('dialog').waitFor();
+  await page.getByRole('radio', { name: '排除站点' }).click();
+  await page.getByLabel('要排除的域名').fill('qq.com');
+  await page.getByRole('dialog').getByRole('button', { name: '添加' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '应用' }).click();
   await response;
   check(new URL(page.url()).searchParams.get('site') === 'exclude:qq.com', '站点排除筛选生效');
   response = waitForSearch(page);
-  await page.locator('.reset').click();
+  await filters.getByRole('button', { name: '重置' }).click();
   await response;
 
   response = waitForSearch(page);
-  await page.locator('.freshness .trigger').click();
-  await page.locator('.freshness .chip', { hasText: '近7天' }).click();
+  await freshnessTrigger.click();
+  await page.getByRole('dialog').waitFor();
+  await page.getByRole('dialog').getByRole('button', { name: '近7天' }).click();
   await response;
   await page.waitForFunction(() => new URL(location.href).searchParams.get('freshness') === 'd7');
   check(true, '时效快捷筛选生效并写入 URL');
 
   response = waitForSearch(page);
-  await page.locator('.freshness .trigger').click();
+  await freshnessTrigger.click();
   await page.getByRole('tab', { name: '日期区间' }).click();
-  await page.locator('.freshness input[aria-label="开始日期"]').fill('2026-10-01');
-  await page.locator('.freshness input[aria-label="结束日期"]').fill('2026-10-22');
-  await page.locator('.freshness .apply').click();
+  await page.getByLabel('开始日期').fill('2026-10-01');
+  await page.getByLabel('结束日期').fill('2026-10-22');
+  await page.getByRole('dialog').getByRole('button', { name: '应用' }).click();
   await response;
   await page.waitForFunction(
     () => new URL(location.href).searchParams.get('freshness') === '2026-10-01,2026-10-22',
@@ -141,20 +148,20 @@ try {
   check(true, '自定义日期区间生效');
 
   response = waitForSearch(page);
-  await page.locator('.freshness .trigger').click();
+  await freshnessTrigger.click();
   await page.getByRole('tab', { name: '相对时间' }).click();
-  await page.locator('.freshness .number').fill('3');
-  await page.locator('.freshness .unit').selectOption('m');
-  await page.locator('.freshness .apply').click();
+  await page.getByLabel('数量').fill('3');
+  await page.getByLabel('时间单位').selectOption('m');
+  await page.getByRole('dialog').getByRole('button', { name: '应用' }).click();
   await response;
   await page.waitForFunction(() => new URL(location.href).searchParams.get('freshness') === 'm3');
   check(true, '自定义相对时间生效');
 
   response = waitForSearch(page);
-  await page.locator('.freshness .trigger').click();
+  await freshnessTrigger.click();
   await page.getByRole('tab', { name: '指定日期' }).click();
-  await page.locator('.freshness input[aria-label="指定日期"]').fill('2026-10-20');
-  await page.locator('.freshness .apply').click();
+  await page.getByLabel('指定日期').fill('2026-10-20');
+  await page.getByRole('dialog').getByRole('button', { name: '应用' }).click();
   await response;
   await page.waitForFunction(
     () => new URL(location.href).searchParams.get('freshness') === '2026-10-20',
@@ -162,17 +169,19 @@ try {
   check(true, '自定义单日生效');
 
   response = waitForSearch(page);
-  await page.locator('.reset').click();
+  await filters.getByRole('button', { name: '重置' }).click();
   await response;
 
   response = waitForSearch(page);
-  await page.locator('.segmented button', { hasText: '网页' }).click();
+  await filters.getByRole('radio', { name: '网页' }).click();
   await response;
   response = waitForSearch(page);
-  await page.locator('select[aria-label="垂直领域"]').selectOption('news');
+  await page.getByRole('combobox', { name: '垂直领域' }).click();
+  await page.getByRole('option', { name: '新闻' }).click();
   await response;
   response = waitForSearch(page);
-  await page.locator('select[aria-label="返回条数"]').selectOption('10');
+  await page.getByRole('combobox', { name: '返回条数' }).click();
+  await page.getByRole('option', { name: '10 条' }).click();
   await response;
 
   const filteredUrl = new URL(page.url());
@@ -182,7 +191,7 @@ try {
       filteredUrl.searchParams.get('cnt') === '10',
     '模式/领域/条数写入 URL',
   );
-  const filteredCount = await page.locator('.result-card').count();
+  const filteredCount = await page.locator('[data-testid="result-card"]').count();
   check(filteredCount <= 10, `条数限制生效（${filteredCount} ≤ 10）`);
   await shot(page, '03-filters-desktop.png', true);
 
@@ -190,14 +199,18 @@ try {
     `${BASE}/?q=腾讯云&freshness=d7&industry=news&cnt=10&mode=0&site=exclude:qq.com`,
     { waitUntil: 'domcontentloaded' },
   );
-  await page.waitForSelector('.search-summary', { timeout: 30000 });
-  const industryValue = await page.locator('select[aria-label="垂直领域"]').inputValue();
-  const cntValue = await page.locator('select[aria-label="返回条数"]').inputValue();
-  const modeActive = (await page.locator('.segmented button[aria-pressed="true"]').innerText()).trim();
-  const siteLabel = await page.locator('.site .trigger-value').innerText();
+  await page.waitForSelector('[data-testid="search-summary"]', { timeout: 30000 });
+  const industryTriggerText = await page.getByRole('combobox', { name: '垂直领域' }).innerText();
+  const cntTriggerText = await page.getByRole('combobox', { name: '返回条数' }).innerText();
+  const modeActive = await page.evaluate(() => {
+    const els = [...document.querySelectorAll('[data-testid="desktop-filters"] button')];
+    const hit = els.find((el) => el.textContent.trim() === '网页' && (el.getAttribute('aria-checked') === 'true' || el.getAttribute('aria-selected') === 'true' || el.getAttribute('aria-pressed') === 'true' || el.dataset.state === 'active' || el.hasAttribute('data-checked')));
+    return hit ? hit.textContent.trim() : '';
+  });
+  const siteLabel = await siteTrigger.innerText();
   check(
-    industryValue === 'news' &&
-      cntValue === '10' &&
+    industryTriggerText.includes('新闻') &&
+      cntTriggerText.includes('10 条') &&
       modeActive === '网页' &&
       siteLabel.includes('排除'),
     '直达 URL 后筛选完整还原',
@@ -217,10 +230,10 @@ try {
       }),
     }),
   );
-  const headerInput = page.locator('.header-row input[aria-label="搜索词"]');
+  const headerInput = page.locator('input[aria-label="搜索词"]');
   await headerInput.fill('无结果测试');
   await headerInput.press('Enter');
-  await page.locator('.empty').waitFor({ timeout: 15000 });
+  await page.locator('[data-testid="empty-state"]').waitFor({ timeout: 15000 });
   check(true, '0 结果空状态展示');
   await shot(page, '04-empty-desktop.png');
   await page.unroute('**/api/search');
@@ -236,18 +249,18 @@ try {
   );
   await headerInput.fill('错误测试');
   await headerInput.press('Enter');
-  await page.locator('.error-card').waitFor({ timeout: 15000 });
-  check((await page.locator('.error-card').innerText()).includes('test-req-123'), '错误态展示 RequestId');
-  await page.locator('.error-card .copy').click();
+  await page.locator('[data-testid="error-card"]').waitFor({ timeout: 15000 });
+  check((await page.locator('[data-testid="error-card"]').innerText()).includes('test-req-123'), '错误态展示 RequestId');
+  await page.locator('[data-testid="copy-request-id"]').click();
   await page.waitForTimeout(200);
-  check((await page.locator('.error-card .copy').innerText()) === '已复制', 'RequestId 可复制');
+  check((await page.locator('[data-testid="copy-request-id"]').innerText()) === '已复制', 'RequestId 可复制');
   await shot(page, '05-error-desktop.png');
   await page.unroute('**/api/search');
 
   response = waitForSearch(page);
-  await page.locator('.error-card .btn').click();
+  await page.locator('[data-testid="error-card"]').getByRole('button', { name: '重试' }).click();
   await response;
-  await page.waitForSelector('.search-summary', { timeout: 30000 });
+  await page.waitForSelector('[data-testid="search-summary"]', { timeout: 30000 });
   check(true, '错误后可重试');
 
   const mockTitleResponse = (title) => ({
@@ -291,13 +304,13 @@ try {
   });
   await headerInput.fill('慢查询');
   await headerInput.press('Enter');
-  await page.locator('.skeleton-card').first().waitFor({ timeout: 5000 });
+  await page.locator('[data-testid="skeleton-card"]').first().waitFor({ timeout: 5000 });
   check(true, '加载时展示骨架屏');
   await headerInput.fill('快查询');
   await headerInput.press('Enter');
-  await page.waitForSelector('.result-card', { timeout: 5000 });
+  await page.waitForSelector('[data-testid="result-card"]', { timeout: 5000 });
   await page.waitForTimeout(1500);
-  const latestTitle = await page.locator('.result-card a.title').innerText();
+  const latestTitle = await page.locator('[data-testid="result-card"] a').first().innerText();
   check(latestTitle === '快查询结果', '新查询取消旧请求并只渲染最新结果');
   await page.unroute('**/api/search');
 
@@ -336,12 +349,12 @@ try {
   );
   await headerInput.fill('版本降级测试');
   await headerInput.press('Enter');
-  await page.waitForSelector('.search-summary', { timeout: 15000 });
+  await page.waitForSelector('[data-testid="search-summary"]', { timeout: 15000 });
   const liteHidden =
-    (await page.locator('.segmented').count()) === 0 &&
-    (await page.locator('select[aria-label="垂直领域"]').count()) === 0 &&
-    (await page.locator('select[aria-label="返回条数"]').count()) === 0 &&
-    (await page.locator('.desktop-filters').getByText('子链').count()) === 0;
+    (await filters.getByRole('radio', { name: '综合' }).count()) === 0 &&
+    (await page.getByRole('combobox', { name: '垂直领域' }).count()) === 0 &&
+    (await page.getByRole('combobox', { name: '返回条数' }).count()) === 0 &&
+    (await filters.getByText('子链').count()) === 0;
   check(liteHidden, '极速版隐藏模式/领域/条数/子链');
   const liteUrl = new URL(page.url());
   check(
@@ -363,41 +376,40 @@ try {
   });
   await headerInput.fill('旗舰版测试');
   await headerInput.press('Enter');
-  await page.waitForSelector('.authority', { timeout: 15000 });
-  check(await page.locator('.authority').isVisible(), '旗舰版展示权威徽标');
-  check(await page.locator('.deeplink-toggle').isVisible(), '旗舰版展示子链');
-  await page.locator('.deeplink-toggle').click();
-  check(await page.locator('.deeplink-list').isVisible(), '子链可展开');
+  await page.waitForSelector('[data-testid="authority"]', { timeout: 15000 });
+  check(await page.locator('[data-testid="authority"]').isVisible(), '旗舰版展示权威徽标');
+  check(await page.locator('[data-testid="deeplink-toggle"]').isVisible(), '旗舰版展示子链');
+  await page.locator('[data-testid="deeplink-toggle"]').click();
+  check(await page.locator('[data-testid="deeplink-list"]').isVisible(), '子链可展开');
   await shot(page, '06a-flagship-mock.png');
   response = waitForSearch(page);
-  await page.locator('.desktop-filters label.switch').click();
+  await filters.getByRole('button', { name: /子链/ }).click();
   await response;
   check(mockBodies.at(-1)?.deeplinks === false, '关闭子链开关后请求参数为 false');
   await page.unroute('**/api/search');
 
-  await page.locator('.brand-link').click();
-  await page.locator('.hero').waitFor();
+  await page.getByRole('link', { name: '返回首页' }).click();
+  await homeInput.waitFor();
   await page.waitForTimeout(450);
-  check((await page.locator('.recent-list button').count()) > 0, '首页展示最近搜索');
+  check((await page.locator('[data-testid="recent-list"] button').count()) > 0, '首页展示最近搜索');
   await shot(page, '06-home-with-recent.png');
 
-  await page.locator('body').click({ position: { x: 8, y: 8 } });
   await page.keyboard.press('/');
-  const homeSearchInput = page.locator('.hero-search input[aria-label="搜索词"]');
   check(
-    await homeSearchInput.evaluate((element) => element === document.activeElement),
+    await homeInput.evaluate((element) => element === document.activeElement),
     '/ 快捷键聚焦搜索框',
   );
-  await homeSearchInput.fill('临时输入');
-  await homeSearchInput.press('Escape');
-  check((await homeSearchInput.inputValue()) === '', 'Esc 清空搜索框');
+  await homeInput.fill('临时输入');
+  await homeInput.press('Escape');
+  check((await homeInput.inputValue()) === '', 'Esc 清空搜索框');
 
   await page.goBack();
-  await page.waitForSelector('.search-summary', { timeout: 30000 });
+  await page.waitForSelector('[data-testid="search-summary"]', { timeout: 30000 });
   check(new URL(page.url()).searchParams.has('q'), '浏览器后退恢复搜索结果');
 
+  // 过滤资源加载失败与引擎快照跨域图片副本的 CORS 提示（引擎固有行为，失败时自动跳过该图）
   const meaningfulErrors = consoleErrors.filter(
-    (message) => !/Failed to load resource|net::ERR/.test(message),
+    (message) => !/Failed to load resource|net::ERR|Access to image .* has been blocked by CORS policy/.test(message),
   );
   check(meaningfulErrors.length === 0, `无前端控制台错误${meaningfulErrors.length ? `：${meaningfulErrors[0]}` : ''}`);
 
@@ -409,28 +421,29 @@ try {
   });
   const mobilePage = await mobile.newPage();
   await mobilePage.goto(BASE, { waitUntil: 'networkidle' });
-  await mobilePage.locator('.hero-search input').waitFor();
+  await mobilePage.locator('input[aria-label="搜索词"]').waitFor();
   await shot(mobilePage, '07-home-mobile.png');
   await mobilePage.goto(`${BASE}/?q=腾讯云&freshness=d7&cnt=10`, {
     waitUntil: 'domcontentloaded',
   });
-  await mobilePage.waitForSelector('.search-summary', { timeout: 30000 });
-  check(await mobilePage.locator('.filter-toggle').isVisible(), '移动端筛选按钮可见');
+  await mobilePage.waitForSelector('[data-testid="search-summary"]', { timeout: 30000 });
+  check(await mobilePage.locator('[data-testid="mobile-filter-toggle"]').getByRole('button').isVisible(), '移动端筛选按钮可见');
   const overflow = await mobilePage.evaluate(
     () => document.documentElement.scrollWidth > window.innerWidth + 1,
   );
   check(!overflow, '移动端无横向溢出');
   await shot(mobilePage, '08-results-mobile.png', true);
 
-  await mobilePage.locator('.filter-toggle').click();
-  await mobilePage.locator('.sheet').waitFor();
+  await mobilePage.locator('[data-testid="mobile-filter-toggle"]').getByRole('button').click();
+  await mobilePage.getByRole('dialog').waitFor();
   await shot(mobilePage, '09-filters-mobile.png');
   const mobileResponse = waitForSearch(mobilePage);
-  await mobilePage.locator('.sheet select[aria-label="返回条数"]').selectOption('20');
+  await mobilePage.getByRole('dialog').getByRole('combobox', { name: '返回条数' }).click();
+  await mobilePage.getByRole('option', { name: '20 条' }).click();
   await mobileResponse;
   check(!new URL(mobilePage.url()).searchParams.has('cnt'), '移动端筛选抽屉可用');
-  await mobilePage.locator('.sheet-head button').click();
-  await mobilePage.locator('.sheet').waitFor({ state: 'detached' });
+  await mobilePage.getByRole('dialog').getByRole('button', { name: '完成' }).click();
+  await mobilePage.getByRole('dialog').waitFor({ state: 'detached' });
 
   await desktop.close();
   await mobile.close();

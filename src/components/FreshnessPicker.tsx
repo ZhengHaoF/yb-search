@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { QUICK_FRESHNESS, freshnessLabel, isValidDate, todayLocal } from '@shared/search-options';
+import { chipCls } from './GlassDropdown';
 import { GlassButton } from './liquid-glass/glass-button';
 import { GlassDialog, GlassDialogContent, GlassDialogTitle } from './liquid-glass/glass-dialog';
 
@@ -233,18 +234,21 @@ export default function FreshnessPicker({ value, onChange, inline = false }: Pro
 
   return (
     <>
-      <GlassButton
-        size="lg"
-        material={isActive ? 'tinted' : 'clear'}
-        className={isActive ? 'bg-accent-soft text-accent' : ''}
+      <button
+        type="button"
         onClick={() => {
           sync(value);
           setOpen(true);
         }}
         aria-haspopup="dialog"
+        className={`${chipCls} ${isActive ? 'border-accent bg-accent-soft text-accent' : ''}`}
       >
-        时效：{isActive ? freshnessLabel(value) : '不限'}
-      </GlassButton>
+        <span className="text-ink-3">时效：</span>
+        <span className={isActive ? 'font-medium' : ''}>{isActive ? freshnessLabel(value) : '不限'}</span>
+        <svg aria-hidden="true" viewBox="0 0 20 20" className="size-4 shrink-0 text-ink-3">
+          <path d="m5 7.5 5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
       <GlassDialog open={open} onOpenChange={setOpen}>
         <GlassDialogContent>
           <GlassDialogTitle>选择时效</GlassDialogTitle>

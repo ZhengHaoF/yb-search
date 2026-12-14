@@ -2,10 +2,8 @@ import { CNTS, INDUSTRY_OPTIONS, MODE_OPTIONS } from '@shared/search-options';
 import type { Cnt, Industry, Mode, Version } from '@shared/types';
 import { activeFilterCount, type SearchState } from '@/hooks/useUrlState';
 import FreshnessPicker from './FreshnessPicker';
+import GlassDropdown, { chipCls } from './GlassDropdown';
 import SitePicker from './SitePicker';
-import { GlassButton } from './liquid-glass/glass-button';
-import { GlassSelect } from './liquid-glass/glass-select';
-import { GlassTabs } from './liquid-glass/glass-tabs';
 
 interface Props {
   state: SearchState;
@@ -31,13 +29,31 @@ export default function FilterBar({ state, version, variant = 'bar', onChange }:
       {supportsMode && (
         <div className={isPanel ? '' : ''}>
           {isPanel && <span className={labelCls}>结果类型</span>}
-          <GlassTabs
-            size="lg"
+          <div
+            role="radiogroup"
             aria-label="结果类型"
-            value={String(state.mode)}
-            onValueChange={(v) => onChange({ mode: Number(v) as Mode })}
-            options={MODE_OPTIONS.map((o) => ({ value: String(o.value), label: o.label }))}
-          />
+            className="inline-flex items-center gap-0.5 rounded-full border border-line bg-soft p-1"
+          >
+            {MODE_OPTIONS.map((option) => {
+              const checked = state.mode === option.value;
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={checked}
+                  onClick={() => onChange({ mode: option.value })}
+                  className={`h-8 cursor-pointer rounded-full px-4 text-[14px] transition-colors ${
+                    checked
+                      ? 'border border-line bg-white font-semibold text-ink shadow-[0_1px_2px_rgba(31,35,41,0.08)]'
+                      : 'border border-transparent font-medium text-ink-2 hover:text-ink'
+                  }`}
+                >
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
 
@@ -48,12 +64,12 @@ export default function FilterBar({ state, version, variant = 'bar', onChange }:
 
       {supportsMode && (
         <div className={isPanel ? 'w-full [&>div]:w-full' : 'w-40 [&>div]:w-full'}>
-          <GlassSelect
-            tempo="quick"
-            label={isPanel ? '垂直领域' : <span className="sr-only">垂直领域</span>}
-            placeholder="领域：不限"
-            value={state.industry === null ? null : state.industry}
-            onValueChange={(v) => onChange({ industry: v === '__all' || v === null ? null : (v as Industry) })}
+          <GlassDropdown
+            plain
+            label="垂直领域"
+            display={`领域：${INDUSTRY_OPTIONS.find((o) => o.value === state.industry)?.label ?? '不限'}`}
+            value={state.industry ?? '__all'}
+            onChange={(v) => onChange({ industry: v === '__all' ? null : (v as Industry) })}
             options={[
               { value: '__all', label: '不限' },
               ...INDUSTRY_OPTIONS.filter((o) => o.value !== null).map((o) => ({ value: o.value as string, label: o.label })),
@@ -64,11 +80,12 @@ export default function FilterBar({ state, version, variant = 'bar', onChange }:
 
       {supportsMode && (
         <div className={isPanel ? 'w-full [&>div]:w-full' : 'w-36 [&>div]:w-full'}>
-          <GlassSelect
-            tempo="quick"
-            label={isPanel ? '返回条数' : <span className="sr-only">返回条数</span>}
+          <GlassDropdown
+            plain
+            label="返回条数"
+            display={`${state.cnt} 条`}
             value={String(state.cnt)}
-            onValueChange={(v) => onChange({ cnt: Number(v) as Cnt })}
+            onChange={(v) => onChange({ cnt: Number(v) as Cnt })}
             options={CNTS.map((value) => ({ value: String(value), label: `${value} 条` }))}
           />
         </div>
@@ -82,15 +99,14 @@ export default function FilterBar({ state, version, variant = 'bar', onChange }:
       {supportsDeeplinks && (
         <div className={isPanel ? '' : ''}>
           {isPanel && <span className={labelCls}>返回子页链接</span>}
-          <GlassButton
-            size="lg"
-            material={state.deeplinks ? 'tinted' : 'clear'}
-            className={state.deeplinks ? 'bg-accent-soft text-accent' : ''}
+          <button
+            type="button"
             aria-pressed={state.deeplinks}
             onClick={() => onChange({ deeplinks: !state.deeplinks })}
+            className={`${chipCls} ${state.deeplinks ? 'border-accent bg-accent-soft text-accent' : ''}`}
           >
             子链：{state.deeplinks ? '开' : '关'}
-          </GlassButton>
+          </button>
         </div>
       )}
 

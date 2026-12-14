@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { normalizeDomain, parseSiteValue } from '@shared/search-options';
+import { chipCls } from './GlassDropdown';
 import { GlassButton } from './liquid-glass/glass-button';
 import { GlassDialog, GlassDialogContent, GlassDialogTitle } from './liquid-glass/glass-dialog';
 
@@ -204,18 +205,21 @@ export default function SitePicker({ value, onChange, inline = false }: Props) {
 
   return (
     <>
-      <GlassButton
-        size="lg"
-        material={isActive ? 'tinted' : 'clear'}
-        className={isActive ? 'bg-accent-soft text-accent' : ''}
+      <button
+        type="button"
         onClick={() => {
           sync(value);
           setOpen(true);
         }}
         aria-haspopup="dialog"
+        className={`${chipCls} ${isActive ? 'border-accent bg-accent-soft text-accent' : ''}`}
       >
-        站点：{triggerLabel}
-      </GlassButton>
+        <span className="text-ink-3">站点：</span>
+        <span className={isActive ? 'font-medium' : ''}>{triggerLabel}</span>
+        <svg aria-hidden="true" viewBox="0 0 20 20" className="size-4 shrink-0 text-ink-3">
+          <path d="m5 7.5 5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
       <GlassDialog open={open} onOpenChange={setOpen}>
         <GlassDialogContent>
           <GlassDialogTitle>站点筛选</GlassDialogTitle>

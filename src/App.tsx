@@ -269,7 +269,7 @@ export default function App() {
             </GlassButton>
           </div>
         </div>
-        <div data-testid="desktop-filters" className="mx-auto hidden w-full max-w-[900px] px-6 pb-3 pt-2.5 md:block">
+        <div data-testid="desktop-filters" data-glass-skip="" className="mx-auto hidden w-full max-w-[900px] px-6 pb-3 pt-2.5 md:block">
           <FilterBar state={state} version={version} onChange={onFilterChange} />
         </div>
       </header>
@@ -320,7 +320,7 @@ export default function App() {
       {filterOpen && (
         <div className="fixed inset-0 z-50 md:hidden" role="presentation">
           <button type="button" aria-label="关闭筛选" className="absolute inset-0 bg-ink/40" onClick={() => setFilterOpen(false)} />
-          <section role="dialog" aria-modal="true" aria-label="筛选" className="absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-3xl bg-white px-5 pb-8 pt-4 shadow-2xl">
+          <section role="dialog" aria-modal="true" aria-label="筛选" data-glass-skip="" className="absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-3xl bg-white px-5 pb-8 pt-4 shadow-2xl">
             <div className="mb-4 flex items-center justify-between">
               <strong className="text-base">筛选</strong>
               <GlassButton size="md" material="tinted" className="bg-accent text-white" onClick={() => setFilterOpen(false)}>完成</GlassButton>

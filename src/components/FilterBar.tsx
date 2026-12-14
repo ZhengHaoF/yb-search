@@ -49,6 +49,7 @@ export default function FilterBar({ state, version, variant = 'bar', onChange }:
       {supportsMode && (
         <div className={isPanel ? 'w-full [&>div]:w-full' : 'w-40 [&>div]:w-full'}>
           <GlassSelect
+            tempo="quick"
             label={isPanel ? '垂直领域' : <span className="sr-only">垂直领域</span>}
             placeholder="领域：不限"
             value={state.industry === null ? null : state.industry}
@@ -64,6 +65,7 @@ export default function FilterBar({ state, version, variant = 'bar', onChange }:
       {supportsMode && (
         <div className={isPanel ? 'w-full [&>div]:w-full' : 'w-36 [&>div]:w-full'}>
           <GlassSelect
+            tempo="quick"
             label={isPanel ? '返回条数' : <span className="sr-only">返回条数</span>}
             value={String(state.cnt)}
             onValueChange={(v) => onChange({ cnt: Number(v) as Cnt })}

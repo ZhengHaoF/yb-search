@@ -57,6 +57,9 @@ try {
   await homeInput.press('Enter');
   await page.waitForSelector('[data-testid="search-summary"]', { timeout: 30000 });
   await page.waitForSelector('[data-testid="result-card"]', { timeout: 30000 });
+  // 首页 → 结果页有一次约 2 秒的 Sweep 整页转场，等它落定再继续交互
+  await page.waitForFunction(() => !document.documentElement.hasAttribute('data-sweep'));
+  await page.waitForTimeout(1800);
   const summary = await page.locator('[data-testid="search-summary"]').innerText();
   check(summary.includes('标准版'), '结果摘要显示标准版');
   check(new URL(page.url()).searchParams.get('q') === '腾讯云', 'URL 同步查询词');

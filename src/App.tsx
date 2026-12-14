@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { VERSION_LABELS } from '@shared/search-options';
 import { getSession, logout as apiLogout } from '@/api/client';
 import BrandMark from '@/components/BrandMark';
@@ -20,6 +21,7 @@ import {
   type SearchState,
 } from '@/hooks/useUrlState';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
+import { getSweep, preloadSweep, SWEEP_COLORS } from '@/lib/sweep';
 
 interface AuthState {
   checked: boolean;
@@ -57,14 +59,39 @@ export default function App() {
     else history.replaceState({}, '', url);
   }
 
-  function commitQuery(query: string): void {
+  function commitQuery(query: string, control?: Element | null): void {
     const value = query.trim();
     if (!value) return;
     const next: SearchState = { ...state, q: value };
-    setState(next);
-    setDraft(value);
-    syncUrl(true, next);
-    addRecent(value);
+    const fromHome = !state.q;
+    const applyChange = (): void => {
+      flushSync(() => {
+        setState(next);
+        setDraft(value);
+        syncUrl(true, next);
+        addRecent(value);
+      });
+    };
+
+    // 首页 → 结果页：整页波浪转场（Sweep）。等待搜索请求返回（最多 700ms），
+    // 波浪从「搜索」按钮下方扩开并翻到结果页；环境不支持时 sweepPage 返回 false，走普通切页。
+    const trigger = fromHome && control ? control : null;
+    const sweep = trigger ? getSweep() : null;
+    if (sweep && trigger) {
+      const request = run(toBody(next));
+      const capped = new Promise<void>((resolve) => {
+        window.setTimeout(resolve, 700);
+      });
+      const started = sweep.sweepPage({
+        ...sweep.sweepFrom(trigger, 'center'),
+        colors: SWEEP_COLORS,
+        work: Promise.race([request, capped]),
+        change: applyChange,
+      });
+      if (started) return;
+    }
+
+    applyChange();
     void run(toBody(next));
   }
 
@@ -125,6 +152,11 @@ export default function App() {
     setAuth((prev) => ({ ...prev, authenticated: false }));
     reset();
   }
+
+  // 首页空闲时预载 Sweep 模块并预热着色器，首次点击不卡顿
+  useEffect(() => {
+    if (!hasQuery) void preloadSweep();
+  }, [hasQuery]);
 
   // 初始加载：读 URL、挂监听、查会话、有查询则搜索（仅挂载一次；搜索为计费调用，
   // 故不用 effect 在每次状态变化时触发，StrictMode 已关闭以保证只跑一次）
@@ -206,17 +238,26 @@ export default function App() {
   if (!hasQuery) {
     return (
       <div className="relative flex min-h-dvh flex-col overflow-hidden">
-        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-br from-sky-100 via-white to-amber-50" />
-        <div aria-hidden="true" className="absolute -top-32 left-[12%] h-96 w-96 rounded-full bg-sky-300/60 blur-3xl" />
-        <div aria-hidden="true" className="absolute right-[8%] top-1/3 h-80 w-80 rounded-full bg-violet-300/50 blur-3xl" />
-        <div aria-hidden="true" className="absolute bottom-[-120px] left-[35%] h-72 w-72 rounded-full bg-amber-200/60 blur-3xl" />
+        {/* 背景用 CSS 渐变（radial-gradient）而不是 blur 滤镜的色块：
+            Sweep 转场的页面快照不绘制 filter: blur，渐变能让快照与实时画面一致 */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(560px 560px at 22% 8%, rgba(125,211,252,0.55), rgba(125,211,252,0) 70%),' +
+              'radial-gradient(500px 500px at 88% 44%, rgba(196,181,253,0.5), rgba(196,181,253,0) 70%),' +
+              'radial-gradient(460px 460px at 46% 108%, rgba(253,230,138,0.55), rgba(253,230,138,0) 70%),' +
+              'linear-gradient(135deg, #e0f2fe 0%, #ffffff 52%, #fffbeb 100%)',
+          }}
+        />
 
         <main className="relative mx-auto flex w-full max-w-[680px] flex-1 flex-col items-center justify-center px-5 pb-8 pt-14">
           <BrandMark size="large" />
           <p className="mb-8 mt-2.5 text-[15px] text-ink-2">元宝搜索 · 自用</p>
 
           <div ref={searchWrapRef} className="w-full max-w-xl">
-            <SearchBar value={draft} onChange={setDraft} onSubmit={() => commitQuery(draft)} autofocus loading={loading} />
+            <SearchBar value={draft} onChange={setDraft} onSubmit={(control) => commitQuery(draft, control)} autofocus />
           </div>
 
           {recent.length > 0 && (
@@ -230,7 +271,7 @@ export default function App() {
                   <button
                     key={item}
                     type="button"
-                    onClick={() => commitQuery(item)}
+                    onClick={(e) => commitQuery(item, e.currentTarget)}
                     className="h-8 rounded-full bg-white/80 px-3.5 text-sm text-ink shadow-sm transition-colors hover:text-accent"
                   >
                     {item}

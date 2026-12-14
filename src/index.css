@@ -49,3 +49,11 @@ kbd { display:inline-block; min-width:20px; padding:1px 5px; border:1px solid va
     scroll-behavior: auto !important;
   }
 }
+
+/* 搜索框玻璃的 HTML 兜底外观保留在 WebGL 画布之下（正常看不到，画布盖在上面）。
+   Sweep 整页转场的页面快照不绘制 WebGL 画布，靠这层兜底让快照里仍有一个圆角输入框。 */
+.yb-field[data-glass-host][data-glass-ready] {
+  background-color: rgba(255, 255, 255, 0.7) !important;
+  border-color: rgba(0, 0, 0, 0.1) !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important;
+}

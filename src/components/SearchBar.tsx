@@ -5,7 +5,7 @@ import { GlassInput } from './liquid-glass/glass-input';
 interface SearchBarProps {
   value: string;
   onChange: (value: string) => void;
-  onSubmit: () => void;
+  onSubmit: (control?: HTMLButtonElement | null) => void;
   compact?: boolean;
   loading?: boolean;
   autofocus?: boolean;
@@ -18,10 +18,11 @@ export default function SearchBar({ value, onChange, onSubmit, compact = false, 
     if (autofocus) rootRef.current?.querySelector('input')?.focus();
   }, [autofocus]);
 
-  function submit(event: React.FormEvent): void {
+  function submit(event: React.FormEvent<HTMLFormElement>): void {
     event.preventDefault();
     if (!value.trim()) return;
-    onSubmit();
+    // 传提交按钮给上层：首页→结果页的整页波浪转场从按钮位置扩开
+    onSubmit(event.currentTarget.querySelector<HTMLButtonElement>('button[type="submit"]'));
   }
 
   function clearAndBlur(): void {
@@ -52,7 +53,7 @@ export default function SearchBar({ value, onChange, onSubmit, compact = false, 
         clearLabel="清空搜索"
         // 压低落地阴影：画布会外扩约 16px，默认阴影会盖到下方筛选行上
         optics={{ shadow: 0.45, shadowSoftness: 0.7, shadowOffset: 0.55 }}
-        className="min-w-0 flex-1"
+        className="yb-field min-w-0 flex-1"
       />
       <GlassButton
         type="submit"

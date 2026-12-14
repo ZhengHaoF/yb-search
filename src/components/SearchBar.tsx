@@ -58,7 +58,7 @@ export default function SearchBar({ value, onChange, onSubmit, compact = false, 
         type="submit"
         size="lg"
         material="tinted"
-        className="shrink-0 bg-accent text-white"
+        className="shrink-0 bg-accent text-white max-sm:px-4!"
         disabled={!value.trim()}
       >
         {loading ? '搜索中' : '搜索'}

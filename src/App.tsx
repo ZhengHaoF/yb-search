@@ -256,17 +256,31 @@ export default function App() {
   return (
     <div>
       <header className="sticky top-0 z-40 border-b border-line/70 bg-gradient-to-b from-sky-50/90 via-white/85 to-white/75 backdrop-blur-md">
-        <div className="mx-auto flex w-full max-w-[900px] items-center gap-3 px-4 pt-3 sm:gap-4 sm:px-6">
+        <div className="mx-auto flex w-full max-w-[900px] items-center gap-2.5 px-3 pt-3 pb-3 sm:px-4 md:gap-4 md:px-6 md:pb-0">
           <a href="/" aria-label="返回首页" onClick={(e) => { e.preventDefault(); goHome(); }} className="shrink-0">
-            <BrandMark />
+            <BrandMark iconOnMobile />
           </a>
           <div ref={searchWrapRef} className="min-w-0 flex-1">
             <SearchBar value={draft} onChange={setDraft} onSubmit={() => commitQuery(draft)} compact loading={loading} />
           </div>
           <div data-testid="mobile-filter-toggle" className="relative shrink-0 md:hidden">
-            <GlassButton size="lg" onClick={() => setFilterOpen(true)} aria-haspopup="dialog">
-              筛选{activeFilters > 0 ? ` (${activeFilters})` : ''}
-            </GlassButton>
+            <button
+              type="button"
+              onClick={() => setFilterOpen(true)}
+              aria-haspopup="dialog"
+              className={`inline-flex h-12 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-4 max-sm:px-3.5 text-[15px] font-medium transition-colors ${
+                activeFilters > 0
+                  ? 'border-accent bg-accent-soft text-accent'
+                  : 'border-line bg-white text-ink hover:border-line-strong'
+              }`}
+            >
+              筛选
+              {activeFilters > 0 && (
+                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 text-[12px] font-semibold leading-none text-white">
+                  {activeFilters}
+                </span>
+              )}
+            </button>
           </div>
         </div>
         <div data-testid="desktop-filters" data-glass-skip="" className="mx-auto hidden w-full max-w-[900px] px-6 pb-3 pt-2.5 md:block">

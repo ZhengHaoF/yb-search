@@ -96,6 +96,7 @@ try {
   );
   await page.getByLabel('包含站点域名').fill('tencent.com');
   await siteDialog.getByRole('button', { name: '应用' }).click();
+  await page.getByRole('dialog').waitFor({ state: 'detached' });
   await response;
   await page.waitForFunction(() => new URL(location.href).searchParams.get('site') === 'tencent.com');
   const hostnames = await page.locator('[data-testid="result-card"]').evaluateAll((cards) =>
@@ -124,6 +125,7 @@ try {
   await page.getByLabel('要排除的域名').fill('qq.com');
   await page.getByRole('dialog').getByRole('button', { name: '添加' }).click();
   await page.getByRole('dialog').getByRole('button', { name: '应用' }).click();
+  await page.getByRole('dialog').waitFor({ state: 'detached' });
   await response;
   check(new URL(page.url()).searchParams.get('site') === 'exclude:qq.com', '站点排除筛选生效');
   response = waitForSearch(page);
@@ -134,6 +136,7 @@ try {
   await freshnessTrigger.click();
   await page.getByRole('dialog').waitFor();
   await page.getByRole('dialog').getByRole('button', { name: '近7天' }).click();
+  await page.getByRole('dialog').waitFor({ state: 'detached' });
   await response;
   await page.waitForFunction(() => new URL(location.href).searchParams.get('freshness') === 'd7');
   check(true, '时效快捷筛选生效并写入 URL');
@@ -144,6 +147,7 @@ try {
   await page.getByLabel('开始日期').fill('2026-10-01');
   await page.getByLabel('结束日期').fill('2026-10-22');
   await page.getByRole('dialog').getByRole('button', { name: '应用' }).click();
+  await page.getByRole('dialog').waitFor({ state: 'detached' });
   await response;
   await page.waitForFunction(
     () => new URL(location.href).searchParams.get('freshness') === '2026-10-01,2026-10-22',
@@ -156,6 +160,7 @@ try {
   await page.getByLabel('数量').fill('3');
   await page.getByLabel('时间单位').selectOption('m');
   await page.getByRole('dialog').getByRole('button', { name: '应用' }).click();
+  await page.getByRole('dialog').waitFor({ state: 'detached' });
   await response;
   await page.waitForFunction(() => new URL(location.href).searchParams.get('freshness') === 'm3');
   check(true, '自定义相对时间生效');
@@ -165,6 +170,7 @@ try {
   await page.getByRole('tab', { name: '指定日期' }).click();
   await page.getByLabel('指定日期').fill('2026-10-20');
   await page.getByRole('dialog').getByRole('button', { name: '应用' }).click();
+  await page.getByRole('dialog').waitFor({ state: 'detached' });
   await response;
   await page.waitForFunction(
     () => new URL(location.href).searchParams.get('freshness') === '2026-10-20',

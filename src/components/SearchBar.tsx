@@ -50,7 +50,26 @@ export default function SearchBar({ value, onChange, onSubmit, compact = false, 
             clearAndBlur();
           }
         }}
-        clearLabel="清空搜索"
+        // 不用自带的「清空圆滴」（有字时它会从框尾分离、留一道缝）；
+        // 改为把 × 放在输入框内部右侧，紧贴玻璃框
+        clearable={false}
+        end={
+          value ? (
+            <button
+              type="button"
+              aria-label="清空搜索"
+              onClick={() => {
+                onChange('');
+                rootRef.current?.querySelector('input')?.focus();
+              }}
+              className="flex h-8 w-8 items-center justify-center rounded-full text-current hover:bg-black/5"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.25} strokeLinecap="round" className="h-4 w-4" aria-hidden>
+                <path d="M7 7l10 10M17 7 7 17" />
+              </svg>
+            </button>
+          ) : undefined
+        }
         // 压低落地阴影：画布会外扩约 16px，默认阴影会盖到下方筛选行上
         optics={{ shadow: 0.45, shadowSoftness: 0.7, shadowOffset: 0.55 }}
         className="yb-field min-w-0 flex-1"

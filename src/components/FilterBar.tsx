@@ -3,6 +3,7 @@ import type { Cnt, Industry, Mode, Version } from '@shared/types';
 import { activeFilterCount, type SearchState } from '@/hooks/useUrlState';
 import FreshnessPicker from './FreshnessPicker';
 import GlassDropdown, { chipCls } from './GlassDropdown';
+import { GlassTabs } from './liquid-glass/glass-tabs';
 import SitePicker from './SitePicker';
 
 interface Props {
@@ -29,31 +30,13 @@ export default function FilterBar({ state, version, variant = 'bar', onChange }:
       {supportsMode && (
         <div className={isPanel ? '' : ''}>
           {isPanel && <span className={labelCls}>结果类型</span>}
-          <div
-            role="radiogroup"
+          <GlassTabs
+            size="lg"
             aria-label="结果类型"
-            className="inline-flex items-center gap-0.5 rounded-full border border-line bg-soft p-1"
-          >
-            {MODE_OPTIONS.map((option) => {
-              const checked = state.mode === option.value;
-              return (
-                <button
-                  key={option.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={checked}
-                  onClick={() => onChange({ mode: option.value })}
-                  className={`h-8 cursor-pointer rounded-full px-4 text-[14px] transition-colors ${
-                    checked
-                      ? 'border border-line bg-white font-semibold text-ink shadow-[0_1px_2px_rgba(31,35,41,0.08)]'
-                      : 'border border-transparent font-medium text-ink-2 hover:text-ink'
-                  }`}
-                >
-                  {option.label}
-                </button>
-              );
-            })}
-          </div>
+            value={String(state.mode)}
+            onValueChange={(v) => onChange({ mode: Number(v) as Mode })}
+            options={MODE_OPTIONS.map((o) => ({ value: String(o.value), label: o.label }))}
+          />
         </div>
       )}
 
